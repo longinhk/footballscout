@@ -1,0 +1,39 @@
+name: match predictor service
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "services/match_predictor_api/**"
+      - ".github/workflows/match-predictor.yml"
+  pull_request:
+    paths:
+      - "services/match_predictor_api/**"
+      - ".github/workflows/match-predictor.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            services/match_predictor_api/requirements.txt
+            services/match_predictor_api/requirements-dev.txt
+      - name: Install predictor dependencies
+        run: python -m pip install -r services/match_predictor_api/requirements-dev.txt
+      - name: Lint predictor service
+        run: python -m ruff check services/match_predictor_api
+      - name: Test predictor service
+        run: python -m unittest discover -s services/match_predictor_api/tests -v
+      - name: Compile predictor service
+        run: python -m compileall -q services/match_predictor_api

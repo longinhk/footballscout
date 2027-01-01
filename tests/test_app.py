@@ -145,6 +145,62 @@ class AppSmokeTests(unittest.TestCase):
         for field in app.text_input:
             self.assertNotEqual(getattr(field.proto, "type", ""), "password")
 
+    def test_match_predictor_explains_server_setup_when_service_is_not_configured(self):
+        app = self.load_app()
+        by_label(app.segmented_control, "workspace").set_value("Match predictor").run()
+
+        self.assertEqual(list(app.exception), [])
+        self.assertEqual(app.title[0].value, "Predict a match")
+        self.assertTrue(
+            any(
+                "match_predictor_url" in element.value.casefold()
+                for element in app.info
+            )
+        )
+
+    def test_match_predictor_fetches_and_displays_service_probabilities(self):
+        teams_response = Mock()
+        teams_response.json.return_value = {
+            "teams": ["Arsenal", "Chelsea"],
+            "latest_result_date": "2026-05-24",
+            "data_stale": False,
+            "warning": None,
+        }
+        prediction_response = Mock()
+        prediction_response.raise_for_status.return_value = None
+        prediction_response.json.return_value = {
+            "probabilities": {"home_win": 0.5, "draw": 0.3, "away_win": 0.2},
+            "latest_result_date": "2026-05-24",
+            "generated_at": "2026-06-01T12:00:00+00:00",
+            "model": "test model",
+            "model_disclaimer": "Experimental.",
+        }
+        with (
+            patch.dict(
+                "os.environ",
+                {
+                    "FOOTBALLSCOUT_DISABLE_API": "1",
+                    "MATCH_PREDICTOR_URL": "https://predict.example",
+                    "MATCH_PREDICTOR_API_TOKEN": "server-secret",
+                },
+            ),
+            patch("match_predictor_client.requests.get", return_value=teams_response),
+            patch("match_predictor_client.requests.post", return_value=prediction_response),
+        ):
+            app = AppTest.from_file(APP_PATH, default_timeout=45)
+            app.secrets = {}
+            app.run()
+            by_label(app.segmented_control, "workspace").set_value("Match predictor").run()
+            by_label(app.button, "get prediction").click().run()
+
+        self.assertEqual(list(app.exception), [])
+        self.assertEqual(
+            [metric.value for metric in app.metric], ["50.0%", "30.0%", "20.0%"]
+        )
+        self.assertTrue(
+            any("Experimental." in item.value for item in app.warning)
+        )
+
     def test_sample_catalog_renders_complete_matchup(self):
         app = self.load_sample_app()
 

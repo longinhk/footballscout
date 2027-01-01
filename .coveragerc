@@ -3,6 +3,7 @@ branch = True
 source = .
 omit =
     tests/*
+    services/match_predictor_api/*
 
 [report]
 fail_under = 84

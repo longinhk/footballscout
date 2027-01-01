@@ -54,6 +54,7 @@ from fantasy import (
     calculate_player_price,
     calculate_squad,
 )
+from match_predictor_ui import render_match_predictor
 from pdf_report import generate_valuation_pdf
 from scouting import (
     add_to_watchlist,
@@ -1559,7 +1560,7 @@ with st.sidebar:
     st.html(sidebar_brand_html())
     workspace_mode = st.segmented_control(
         "Workspace",
-        ("Compare players", "Fantasy challenge"),
+        ("Compare players", "Fantasy challenge", "Match predictor"),
         key="workspace_mode",
         width="stretch",
     )
@@ -1568,6 +1569,10 @@ with st.sidebar:
         source_mode = None
         players = None
         source_note = "Fantasy Challenge"
+    elif workspace_mode == "Match predictor":
+        source_mode = None
+        players = None
+        source_note = "Match Predictor"
     else:
         source_mode = st.segmented_control(
             "Player source",
@@ -1583,6 +1588,11 @@ with st.sidebar:
 
 if workspace_mode == "Fantasy challenge" and fantasy_context is not None:
     render_fantasy_main(fantasy_context)
+    st.stop()
+
+if workspace_mode == "Match predictor":
+    st.html(masthead_html("Match Predictor"))
+    render_match_predictor()
     st.stop()
 
 is_real = source_mode == "Real players"

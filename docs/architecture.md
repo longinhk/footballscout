@@ -24,6 +24,18 @@ Streamlit orchestration (app.py)
   `--> in-memory PDF and CSV exports
 ```
 
+The optional match prediction workspace follows a separate service boundary:
+
+```text
+Streamlit Match predictor
+  |-- MATCH_PREDICTOR_URL + server-only bearer token
+  v
+FastAPI service (services/match_predictor_api/)
+  |-- validates and caches Football-Data.co.uk results on its own host
+  |-- computes features using matches strictly before the requested date
+  `-- returns home/draw/away probabilities plus model and data caveats
+```
+
 The application intentionally keeps credentials and provider calls on the
 server. Browser state contains selected and normalized player data, not the API
 key. The fictional catalog provides a deterministic, zero-request path for demos
@@ -43,6 +55,13 @@ and provider outages.
 Cached records are bounded, expire by endpoint-specific policy and exclude the
 credential. Writes use a temporary file, restrictive permissions and atomic
 replacement. The cache is an availability optimization, not a source of truth.
+
+The prediction API has a separate cache directory and bearer token. It keeps
+historical CSVs outside the Footy-Scout repository, validates results before
+atomic writes, and marks cached responses stale after a source outage. The
+Streamlit app calls it server-to-server, so the shared token is not sent to the
+visitor's browser. The service still needs host-level request limits if the
+public app receives meaningful traffic.
 
 ## Module boundaries
 

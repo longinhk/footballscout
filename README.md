@@ -29,6 +29,8 @@ the live data service is unavailable or its daily allowance has been reached.
 - Portable real-player favourites for later comparisons and fantasy squads
 - A Fantasy Challenge with visible prices, comparison-to-squad seeding,
   persistent selections, 1–8 players, a €100M budget, captains and a session leaderboard
+- An experimental Premier League match predictor backed by a separately
+  deployable API and service-side results cache
 - PDF and CSV comparison exports
 - A fictional sample catalog with filters, watchlists and portable workspaces
 - Responsive and keyboard-friendly controls for desktop and mobile
@@ -76,6 +78,29 @@ same TOML value. Never commit `.streamlit/secrets.toml`; it is already ignored b
 Git. Visitors do not enter the key, and it is never rendered in the interface.
 
 Legacy RapidAPI accounts may set `RAPIDAPI_KEY` instead.
+
+### Match predictor service
+
+The optional **Match predictor** workspace uses a separate FastAPI service. The
+service downloads and caches historical match results on its own host; result
+CSVs are not bundled in this app or repository. Deploy and configure the API
+first, then add both server-side settings to Streamlit secrets or environment:
+
+```toml
+MATCH_PREDICTOR_URL = "https://your-predictor-service.example"
+MATCH_PREDICTOR_API_TOKEN = "your-shared-server-secret"
+```
+
+Visitors do not need to create an account or enter an API key. The API token
+must stay server-side. Setup, container instructions and the API contract are
+in [`services/match_predictor_api/README.md`](services/match_predictor_api/README.md).
+Until the service is separately deployed and these values are configured, the
+workspace explains that setup is incomplete instead of pretending predictions
+are available.
+
+The bundled model is experimental: its archived 2025–26 evaluation reported
+49.5% accuracy and 0% draw recall. Displayed probabilities are not betting tips
+or guaranteed outcomes.
 
 ## Run locally
 
@@ -148,6 +173,13 @@ python -m coverage report
 python -m compileall -q .
 ```
 
+For the separately deployed API, activate a Python 3.12 environment, install
+`services/match_predictor_api/requirements-dev.txt`, then run:
+
+```bash
+python -m unittest discover -s services/match_predictor_api/tests -v
+```
+
 CI enforces branch-aware coverage of at least 84% across production modules.
 Static type checking begins with the state and domain modules so the gate stays
 actionable while the Streamlit orchestration is progressively decomposed.
@@ -174,4 +206,8 @@ actionable while the Streamlit orchestration is progressively decomposed.
 - `valuation.py` — bounded heuristic, demonstration and context methods
 - `pdf_report.py` — in-memory PDF report generation
 - `ui_components.py` — reusable presentation and responsive styling
+- `match_predictor_client.py`, `match_predictor_ui.py` — secured server-side
+  connection and optional prediction workspace
+- `services/match_predictor_api/` — independent FastAPI service, compact NumPy
+  model artifact, runtime CSV cache contract and deployment instructions
 - `tests/` — data, valuation, export and interface regression tests

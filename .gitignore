@@ -9,4 +9,5 @@ __pycache__/
 htmlcov/
 .footy_scout_cache/
 .venv/
+.venv-predictor/
 models/*.joblib
