@@ -516,7 +516,7 @@ def _render_real_player_search(
     error_key = f"real_error_{side.lower()}"
     selected_key = f"real_selected_{side.lower()}"
 
-    with st.form(f"real_search_form_{side.lower()}"):
+    with st.form(f"real_search_form_{side.lower()}",enter_to_submit=False):
         query = st.text_input(
             f"Search {title}",
             key=term_key,
@@ -525,7 +525,7 @@ def _render_real_player_search(
         submitted = st.form_submit_button(
             f"Search {title}",
             disabled=not search_enabled,
-            width="stretch",
+            width="stretch"
         )
     if submitted:
         guard_error = claim_real_search(st.session_state, side)
@@ -1558,21 +1558,44 @@ players: list[dict[str, Any]] | None
 fantasy_context: dict[str, Any] | None = None
 with st.sidebar:
     st.html(sidebar_brand_html())
-    workspace_mode = st.segmented_control(
-        "Workspace",
-        ("Compare players", "Fantasy challenge", "Match predictor"),
-        key="workspace_mode",
+    st.caption("Workspace")
+
+    st.button(
+        "Compare players",
+        type=(
+            "primary"
+            if st.session_state.get("workspace_mode") == "Compare players"
+            else "secondary"
+        ),
+        on_click=_open_compare_workspace,
         width="stretch",
     )
+
+    st.button(
+        "Fantasy challenge",
+        type=(
+            "primary"
+            if st.session_state.get("workspace_mode") == "Fantasy challenge"
+            else "secondary"
+        ),
+        on_click=_open_fantasy_workspace,
+        width="stretch",
+    )
+
+    st.button(
+        "Match predictor",
+        disabled=True,
+        help="Under development",
+        width="stretch",
+    )
+
+    workspace_mode = st.session_state.get("workspace_mode", "Compare players")
+
     if workspace_mode == "Fantasy challenge":
         fantasy_context = render_fantasy_sidebar()
         source_mode = None
         players = None
         source_note = "Fantasy Challenge"
-    elif workspace_mode == "Match predictor":
-        source_mode = None
-        players = None
-        source_note = "Match Predictor"
     else:
         source_mode = st.segmented_control(
             "Player source",
@@ -1869,3 +1892,29 @@ st.caption(
     if is_real
     else "100% fictional sample data · educational estimates only"
 )
+# Ensure favourites exists in session_state
+if "favourites" not in st.session_state:
+    st.session_state.favourites = []
+
+st.subheader("⭐ Real favourites")
+
+# Check if the favourites list is empty
+if not st.session_state.favourites:
+    with st.container(border=True):
+        st.info(
+            "💡 **No favourite players saved yet**\n\n"
+            "Follow these steps to add players:\n"
+            "1. Go to **Compare players** in the sidebar\n"
+            "2. Search and load the players you want to compare (e.g., Messi, Ronaldo)\n"
+            "3. Click **Favourite Player A** or **Favourite Player B** under their results\n\n"
+            "Once added, your saved players will appear right here!"
+        )
+        
+        # Quick-jump button to switch straight to Compare players
+        if st.button("Go to Compare players", type="primary"):
+            st.session_state.workspace = "Compare players"  # Match your sidebar switcher's key
+            st.rerun()
+else:
+    # Display saved players normally when the list has items
+    for player in st.session_state.favourites:
+        st.write(f"- {player}")

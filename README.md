@@ -91,12 +91,6 @@ MATCH_PREDICTOR_URL = "https://your-predictor-service.example"
 MATCH_PREDICTOR_API_TOKEN = "your-shared-server-secret"
 ```
 
-Visitors do not need to create an account or enter an API key. The API token
-must stay server-side. Setup, container instructions and the API contract are
-in [`services/match_predictor_api/README.md`](services/match_predictor_api/README.md).
-Until the service is separately deployed and these values are configured, the
-workspace explains that setup is incomplete instead of pretending predictions
-are available.
 
 The bundled model is experimental: its archived 2025–26 evaluation reported
 49.5% accuracy and 0% draw recall. Displayed probabilities are not betting tips
@@ -146,6 +140,7 @@ and is an educational product demonstration rather than an official live game.
 Fantasy prices appear before selection. Opening Fantasy from a real-player
 comparison saves and preselects both players, while active filters keep existing
 squad members visible rather than silently deleting them.
+### Predict the match(still under development)
 
 ## Engineering highlights
 
